@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If You Had 24 Hours</title>
+<meta name="description" content="도시 하나를 고르면, 스크롤을 따라 24시간이 흘러갑니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ── 언어 전환 (항상 떠 있음) ── -->
+<div class="langToggle" id="langToggle" role="group" aria-label="Language">
+  <button type="button" data-lang="ko">한국어</button>
+  <button type="button" data-lang="en">EN</button>
+</div>
+
+<!-- ── 탭 내비게이션 (항상 떠 있음) ── -->
+<nav class="tabnav" id="tabnav" aria-label="Sections">
+  <button type="button" data-view="explore" aria-current="true"><b id="tabExploreLabel">Explore</b></button>
+  <button type="button" data-view="build"><b id="tabBuildLabel">Build</b></button>
+  <button type="button" data-view="map"><b id="tabMapLabel">Map</b></button>
+</nav>
+
+<!-- ── 하늘: 시간에 따라 색이 바뀌는 고정 배경 (Explore 전용) ── -->
+<div class="sky" aria-hidden="true">
+  <div class="sky__grad"></div>
+  <div class="sky__stars" id="stars"></div>
+  <div class="sky__clouds" id="clouds"></div>
+  <div class="sky__body" id="celestial"><div class="sky__glow"></div><div class="sky__disc"></div></div>
+  <div class="sky__haze"></div>
+  <div class="sky__skyline" id="skyline"></div>
+  <div class="sky__grain"></div>
+</div>
+
+<!-- ══════════════════════ EXPLORE ══════════════════════ -->
+<div class="view is-active" id="view-explore">
+
+<!-- ── 상단 고정 바 ── -->
+<header class="bar" id="bar">
+  <div class="bar__progress"><i id="progress"></i></div>
+  <div class="bar__inner">
+    <button class="bar__home" id="home" type="button">24H</button>
+    <div class="bar__city"><span id="barCity">Seoul</span><em id="barKr">서울</em></div>
+    <div class="bar__route" id="barRoute"></div>
+    <div class="bar__clock" id="clock">08:00</div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── 히어로 ── -->
+  <section class="hero" id="hero">
+    <p class="hero__eyebrow">A one-day itinerary, <br class="br-mobile">told by the sky</p>
+    <h1 class="hero__title">If You Had<br><span>24 Hours</span></h1>
+    <p class="hero__lead" id="heroLead">오늘 하루를 보낼 도시를 고르세요.<br>스크롤을 내리는 만큼 시간이 흐르고, <br class="br-mobile">하늘도 같이 바뀝니다.</p>
+
+    <nav class="picker" id="picker" aria-label="도시 선택"></nav>
+
+    <div class="routewrap is-hidden" id="routewrap">
+      <p class="routewrap__label" id="routewrapLabel">오늘, 어떤 하루?</p>
+      <nav class="picker picker--route" id="routePicker" aria-label="코스 선택"></nav>
+    </div>
+
+    <div class="hero__scroll"><span class="hero__scroll-bar" aria-hidden="true"></span><span id="scrollLabel">SCROLL</span></div>
+  </section>
+
+  <!-- ── 도시 타이틀 ── -->
+  <section class="titlecard" id="titlecard">
+    <p class="titlecard__num">24 HOURS IN</p>
+    <h2 class="titlecard__city" id="tcName">SEOUL</h2>
+    <p class="titlecard__kr" id="tcKr">서울 · South Korea</p>
+    <p class="titlecard__route" id="tcRoute"></p>
+    <p class="titlecard__line" id="tcTag"></p>
+    <button class="addRouteBtn" id="addRouteBtn" type="button"></button>
+  </section>
+
+  <!-- ── 타임라인(JS로 렌더) ── -->
+  <div class="timeline" id="timeline"></div>
+
+  <!-- ── 마무리 ── -->
+  <section class="outro" id="outro">
+    <p class="outro__time">24:00</p>
+    <h2 class="outro__title" id="outroTitle">The day is over.</h2>
+    <p class="outro__lead" id="outroLead">서울에서의 하루가 끝났습니다.<br>내일은 다른 도시에서 시작할 수도 있고요.</p>
+    <div class="outro__acts">
+      <button class="btn" id="again" type="button">↑ 처음부터 다시</button>
+      <button class="btn btn--ghost" id="other" type="button">다른 도시 고르기</button>
+    </div>
+  </section>
+
+</main>
+
+</div><!-- /view-explore -->
+
+<!-- ══════════════════════ BUILD ══════════════════════ -->
+<div class="view" id="view-build">
+  <div class="buildPage">
+
+    <header class="buildHead">
+      <p class="buildHead__eyebrow" id="buildEyebrow">Build your day</p>
+      <h1 class="buildHead__title" id="buildTitle">You’ve got 24 hours.</h1>
+
+      <div class="budget" id="budget">
+        <div class="budget__ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="budget__track" cx="60" cy="60" r="52"/>
+            <circle class="budget__fill" id="budgetFill" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="budget__num">
+            <span id="budgetLeft">24:00</span>
+            <em id="budgetLeftLabel">left</em>
+          </div>
+        </div>
+        <div class="budget__side">
+          <label class="budget__start" id="budgetStartWrap">
+            <span id="startLabel">Start time</span>
+            <input type="time" id="startTime" value="08:00">
+          </label>
+          <p class="budget__warning" id="budgetWarning"></p>
+        </div>
+      </div>
+    </header>
+
+    <section class="palette" id="palette" aria-label="Add an activity">
+      <p class="palette__label" id="paletteLabel">Add to your day</p>
+      <div class="palette__grid" id="paletteGrid"></div>
+      <div class="paletteSuggest" id="paletteSuggest"></div>
+    </section>
+
+    <section class="dayList" id="dayList" aria-label="Your day">
+      <p class="dayList__empty" id="dayListEmpty">Nothing here yet - add your first stop above.</p>
+      <ol class="dayList__items" id="dayListItems"></ol>
+    </section>
+
+    <div class="buildActs">
+      <button class="btn" id="saveDayBtn" type="button">Save this day</button>
+      <button class="btn btn--ghost" id="viewOnMapBtn" type="button">View on map</button>
+      <button class="btn btn--ghost btn--danger" id="clearDayBtn" type="button">Clear</button>
+    </div>
+
+    <section class="savedDays" id="savedDays">
+      <p class="savedDays__label" id="savedDaysLabel">Saved days</p>
+      <div class="savedDays__list" id="savedDaysList"></div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ══════════════════════ MAP ══════════════════════ -->
+<div class="view" id="view-map">
+  <div class="mapPage">
+    <header class="mapHead">
+      <p class="mapHead__eyebrow" id="mapEyebrow">Your route</p>
+      <h1 class="mapHead__title" id="mapTitle">Where the day goes.</h1>
+      <p class="mapHead__note" id="mapNote"></p>
+    </header>
+    <div class="mapShell">
+      <div id="leafletMap" class="mapShell__canvas"></div>
+      <ol class="mapShell__list" id="mapList"></ol>
+    </div>
+  </div>
+</div>
+
+<script src="cities.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="planner.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
